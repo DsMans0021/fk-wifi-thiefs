@@ -1,0 +1,23 @@
+# FkWiFiThiefs - Requirements
+# Python 3.7+ required
+
+# Network packet manipulation
+scapy>=2.4.5
+
+# Web server for redirection
+flask>=2.0.0
+
+# System and process utilities
+psutil>=5.8.0
+
+# HTTP requests
+requests>=2.25.0
+
+# Terminal colors
+colorama>=0.4.4
+
+# Table formatting
+tabulate>=0.8.9
+
+# MAC address vendor lookup
+mac-vendor-lookup>=0.1.0
