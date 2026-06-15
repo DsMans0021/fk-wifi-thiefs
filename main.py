@@ -675,59 +675,39 @@ def live_scan_worker(interface, ip_range, db_manager):
             time.sleep(SCAN_INTERVAL)
 
 def run_attack_mode(interface, db_manager):
-    """Run the full attack mode with multi-target support and continuous scanning."""
+    """Run the full attack mode with multi-target support."""
     interface, local_ip, gateway_ip = get_network_info(interface)
     ip_parts = local_ip.split('.')
     ip_range = f"{ip_parts[0]}.{ip_parts[1]}.{ip_parts[2]}.0/24"
     
-    # Initial scan
+    # Single scan
     devices = scan_network(ip_range, interface, db_manager)
     if not devices:
-        print(f"{Fore.YELLOW}[!] No devices found on initial scan. Starting continuous scan...{Style.RESET_ALL}")
-        devices = []
-    
-    # Start continuous scanning in background
-    global LIVE_SCAN_RUNNING, LIVE_SCAN_THREAD
-    if not LIVE_SCAN_RUNNING:
-        LIVE_SCAN_RUNNING = True
-        LIVE_SCAN_THREAD = threading.Thread(target=live_scan_worker, args=(interface, ip_range, db_manager), daemon=True)
-        LIVE_SCAN_THREAD.start()
-        print(f"{Fore.GREEN}[+] Continuous scanning started in background.{Style.RESET_ALL}")
+        print(f"{Fore.RED}[!] No devices found. Check your network.{Style.RESET_ALL}")
+        return
     
     # Select targets (can select multiple)
     targets = []
     print(f"\n{Fore.CYAN}[?] Select target devices (enter numbers separated by spaces, or 'all' for all devices):{Style.RESET_ALL}")
-    print(f"{Fore.YELLOW}[!] Enter 0 to exit or 'rescan' to refresh device list{Style.RESET_ALL}")
+    print(f"{Fore.YELLOW}[!] Enter 0 to exit{Style.RESET_ALL}")
     
-    while True:
-        try:
-            choice = input(f"{Fore.CYAN}>>> {Style.RESET_ALL}").strip()
-            if choice.lower() in ['exit', 'quit', '0']:
-                LIVE_SCAN_RUNNING = False
-                return
-            elif choice.lower() == 'rescan':
-                devices = scan_network(ip_range, interface, db_manager)
-                if not devices:
-                    print(f"{Fore.YELLOW}[!] Still no devices found. Try again in a moment.{Style.RESET_ALL}")
-                else:
-                    print(f"{Fore.GREEN}[+] Found {len(devices)} device(s). Select target(s) again.{Style.RESET_ALL}")
-                continue
-            elif choice.lower() == 'all':
-                targets = devices
-                break
-            else:
-                indices = [int(x.strip()) for x in choice.split()]
-                for idx in indices:
-                    if 0 <= idx < len(devices):
-                        targets.append(devices[idx])
-                break
-        except ValueError:
-            print(f"{Fore.RED}[!] Invalid input. Try again.{Style.RESET_ALL}")
-            continue
+    try:
+        choice = input(f"{Fore.CYAN}>>> {Style.RESET_ALL}").strip()
+        if choice.lower() in ['exit', 'quit', '0']:
+            return
+        elif choice.lower() == 'all':
+            targets = devices
+        else:
+            indices = [int(x.strip()) for x in choice.split()]
+            for idx in indices:
+                if 0 <= idx < len(devices):
+                    targets.append(devices[idx])
+    except ValueError:
+        print(f"{Fore.RED}[!] Invalid input.{Style.RESET_ALL}")
+        return
     
     if not targets:
         print(f"{Fore.YELLOW}[!] No targets selected.{Style.RESET_ALL}")
-        LIVE_SCAN_RUNNING = False
         return
     
     # Select redirect for each target
